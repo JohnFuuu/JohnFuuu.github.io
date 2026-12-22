@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rate limiting playground</title>
+<style>
+*{box-sizing:border-box}body{background:#09121e;color:#edf4ff;font:15px system-ui,"PingFang SC",sans-serif;margin:0;--green:#54e6b1;--red:#ff8290;--gold:#ffcc74;--blue:#84bcff}main{max-width:1110px;margin:auto;padding:32px 22px}header,nav,footer,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}small,.mono,time{font:13px ui-monospace,monospace;letter-spacing:.04em;color:#a2b5cd}header small{color:var(--green);letter-spacing:.15em}h1{font-size:30px;margin:6px 0 0}button,select{background:#17283c;border:1px solid #30455d;border-radius:9px;color:inherit;font:inherit;padding:9px 14px;cursor:pointer}button:hover,select:hover{border-color:#85b9fc}button.active,#play{color:#081823;background:var(--green);border-color:transparent;font-weight:600}nav{margin:22px 0 14px}#seek{flex:1;min-width:120px;accent-color:var(--green);cursor:pointer}time{font-size:16px;color:white}aside{background:#132942;border-left:3px solid var(--blue);padding:13px 18px;border-radius:5px 12px 12px 5px;line-height:1.65}strong{color:var(--blue);margin-right:12px}footer{margin:18px 0 10px;color:#adbed2;font-size:14px}.ok{color:var(--green)}.bad{color:var(--red)}.wait{color:var(--gold)}
+article{display:grid;grid-template-columns:200px 1fr 138px;align-items:center;gap:20px;border:1px solid #23364c;border-radius:15px;background:#101e2e;margin:9px 0;padding:13px 20px}h2{font-size:18px;margin:0 0 2px}p{margin:6px 0 0;font-size:13px;color:#a9bdd3;line-height:1.6}canvas{width:100%;height:98px;min-width:0}.score{border-left:1px solid #2c4056;padding-left:18px}.score b{font: bold 22px monospace}.score div{display:flex;align-items:center;justify-content:space-between;font-size:13px}summary{cursor:pointer;color:var(--blue)}details{margin-top:18px}#note{min-height:26px}
+@media(max-width:780px){main{padding:18px 12px}article{grid-template-columns:1fr 108px;gap:4px;padding:12px}canvas{grid-column:1/3;grid-row:2;height:94px}.score{padding-left:12px}button,select{font-size:13px;padding:8px}nav{gap:6px}#seek{order:5;flex-basis:100%}aside{font-size:14px}h1{font-size:25px}}
+main{padding:18px 14px}h1{font-size:23px}article{grid-template-columns:164px minmax(0,1fr) 112px;padding:10px 12px;gap:10px}.score{padding-left:10px}.score b{font-size:18px}button,select{padding:8px 10px;font-size:14px}nav{margin:14px 0;gap:7px}#seek{order:5;flex-basis:100%}h2{font-size:16px}#note{font-size:14px;min-height:80px}#modes{gap:6px}article small{font-size:11px}
+@media(max-width:650px){article{grid-template-columns:minmax(0,1fr) 98px;gap:3px}canvas{grid-row:2;grid-column:1/3}main{padding:12px 8px}button,select{font-size:12px;padding:7px}time{font-size:14px}h1{font-size:20px}}
+@media(min-width:651px){canvas{grid-row:1;grid-column:2}}
+</style>
+<main><header><div><small>BACK TO BASICS　 /　 2 REQ PER SECOND</small><h1>Same traffic, four different rules</h1></div><div class="flex" id="modes"><button>Window edge</button><button>Steady overload</button><button>After a break</button></div></header>
+<nav><button id="play">▶ Play</button><button id="reset">↺ Replay</button><button id="step">Next request ›</button><input type="range" id="seek" min="0" max="6000" step="1" value="0" aria-label="Simulation time in milliseconds"><time></time><select id="speed" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select></nav>
+<aside id="note"></aside>
+<footer><span id="total"></span><div class="flex"><span>○ Upcoming</span><span class="ok">● Passed</span><span class="bad">× Rejected</span><span class="wait">● Queued</span></div></footer>
+<section></section>
+<p>The white line marks now. Blue shading shows the time being counted. In the last row, the lower green dots show when requests leave the queue.</p>
+<details><summary>How the simulation works</summary>
+<p>Fixed windows start at 0, 2 and 4 seconds. The sliding log counts accepted requests less than two seconds old. Both allow four per window.</p>
+<p>The token bucket starts full and earns two tokens per second, up to four. A request costs one whole token. The queue holds four requests and releases the oldest every half second, starting at 0.5 s. When events coincide, we release before accepting.</p>
+<p>Drag the slider to rewind. Next request steps through arrivals, including any releases in between. The first scenario pauses at 2.35 s for comparison.</p></details></main>
+<script>
+const $=s=>document.querySelector(s),seq=(n,a,d)=>Array.from({length:n},(_,i)=>a+i*d)
+const scenarios=[[...seq(8,1650,100),...seq(4,4050,100)],seq(20,100,200),[100,250,400,550,...seq(7,3250,100)]]
+const info=[['Fixed window','RESET','Four per 2 s block.'],['Sliding window','LOOK BACK','Four in the last 2 s.'],['Token bucket','SAVE PASSES','Earn 2 per second. Save up to 4.'],['Leaky bucket','QUEUE WORK','Four seats. Release one every 0.5 s.']]
+$('section').innerHTML=info.map(([title,en,desc])=>'<article><div><h2>'+title+'</h2><small>'+en+'</small><p>'+desc+'</p></div><canvas></canvas><div class="score"></div></article>').join('')
+let t=0,mode=0,run=true,last=performance.now(),arr=scenarios[0]
+function sim(k,t){
+ let log=[],tokens=2000,prev=0,q=[],out=[],status=[],tick=500
+ function drain(end){while(tick<=end){if(q.length){status[q.shift()]=1;out.push(tick)}tick+=500}}
+ for(let a of arr){if(a>t)break
+ let v=0
+ if(k<2){log=log.filter(x=>k?x>a-2000:x>=Math.floor(a/2000)*2000);if(log.length<4){log.push(a);v=1}}
+ if(k===2){tokens=Math.min(2000,tokens+a-prev);prev=a;if(tokens>=500){tokens-=500;v=1}}
+ if(k===3){drain(a);if(q.length<4){q.push(status.length);v=2}}
+ status.push(v)}
+ if(k===3)drain(t)
+ let start=k===0?Math.floor(t/2000)*2000:Math.max(0,t-2000)
+ let amount=k<2?log.filter(x=>k?x>t-2000:x>=start).length:k===2?Math.min(2000,tokens+t-prev)/500:q.length
+ return {start,status,out,amount,pass:status.filter(x=>x===1).length,fail:status.filter(x=>!x).length}
+}
+const green='#54e6b1',red='#ff8290',gold='#ffcc74',blue='#84bcff',muted='#99afca'
+function chart(el,k,s){
+ const canvas=el.querySelector('canvas'),w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio
+ if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
+ const c=canvas.getContext('2d'),X=a=>12+(w-24)*a/6000
+ c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h)
+ function rect(x,y,b,d,color){c.fillStyle=color;c.fillRect(x,y,b,d)}
+ function label(msg,x,y,color=muted,align='center'){c.fillStyle=color;c.font='12px system-ui';c.textAlign=align;c.fillText(msg,x,y)}
+ function dot(x,y,size,col,fill=true){c.beginPath();c.arc(x,y,size,0,7);c.strokeStyle=c.fillStyle=col;fill?c.fill():c.stroke()}
+ if(k<2)rect(X(s.start),3,X(t)-X(s.start),43,'#204064')
+ for(let i=0;i<=6;i++){let x=X(i*1000);rect(x,3,1,44,i%2===0&&k===0?blue:'#30455a');label(i+'s',x,61)}
+ rect(12,20,w-24,1,'#41546c');rect(X(t),1,1.5,45,'#ffffff')
+ let size=Math.min(4.3,(w-24)*(mode===1?200:100)/14000)
+ arr.forEach((a,i)=>{let x=X(a),v=s.status[i],col=[red,green,gold][v]||muted
+ if(v===0){c.strokeStyle=red;c.lineWidth=1.8;c.beginPath();for(let sign of [-1,1]){c.moveTo(x-size,20-sign*size);c.lineTo(x+size,20+sign*size)}c.stroke();c.lineWidth=1}
+ else dot(x,20,size,col,v!==undefined)
+ if(t>=a&&t-a<160)dot(x,20,size+2+(t-a)/20,col,false)})
+ if(k===3){for(let a=500;a<=6000;a+=500)dot(X(a),39,2,'#48607a');s.out.forEach(a=>dot(X(a),39,4,green))}
+ const color=[blue,blue,green,gold][k],bw=Math.max(5,Math.min(38,(w-145)/4))
+ for(let i=0;i<4;i++){let x=12+i*(bw+4);rect(x,76,bw,10,'#30445d');rect(x,76,bw*Math.max(0,Math.min(1,s.amount-i)),10,color)}
+ label(['Used','Used','Tokens','Waiting'][k]+'  '+(k===2?s.amount.toFixed(2):s.amount)+' / 4',w-10,86,color,'right')
+ el.querySelector('.score').innerHTML=['Passed','Rejected','Queued'].slice(0,k===3?3:2).map((txt,i)=>'<div class="'+['ok','bad','wait'][i]+'">'+txt+'<b>'+[s.pass,s.fail,s.amount][i]+'</b></div>').join('')
+}
+function draw(){
+ let n=arr.filter(a=>a<=t).length
+ $('#total').textContent=n+' of '+arr.length+' arrived'
+ $('time').textContent=(t/1000).toFixed(3)+' s';$('#seek').value=t
+ $('#play').textContent=run?'Ⅱ Pause':t===6000?'↺ Replay':'▶ Play'
+ let hints=mode===0?(t<2000?['Watch the 2 s mark.','Four requests arrive just before it. Will the next four get through?']:t<2350?['A fresh tally.','The fixed window has reset. The sliding log still remembers four requests.']:t<3650?['Eight vs four.','Eight slipped through the fixed window in 0.7 s. The sliding log blocked the last four. Press Play to keep watching.']:['Room opens up.','Old entries expire one at a time, starting at 3.65 s. Watch the next burst at 4.05 s.']):mode===1?(t<4000?['Five in, two out per second.','Watch the tokens run low and the queue fill up.']:['The rush is over.','The queue keeps releasing work until it drains.']):(t<3250?['A quiet stretch.','Watch the token bucket refill. The queue saves no unused opportunities.']:['Seven arrivals.','Four saved tokens pay for the first four. At 3.75 s a new token pays for the sixth.'])
+ $('#note').innerHTML='<strong>'+hints[0]+'</strong>'+hints[1]
+ document.querySelectorAll('article').forEach((el,k)=>chart(el,k,sim(k,t)))
+}
+function set(a,b){t=a;run=b;last=performance.now();draw()}
+function toggle(){set(t===6000?0:t,!run)}
+$('#play').onclick=toggle;$('#reset').onclick=()=>set(0,true);$('#step').onclick=()=>set(arr.find(a=>a>t)??6000,false)
+$('#seek').oninput=e=>set(+e.target.value,false)
+const buttons=document.querySelectorAll('#modes button')
+buttons.forEach((b,i)=>b.onclick=()=>{mode=i;arr=scenarios[i];buttons.forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});set(0,true)})
+buttons[0].click();set(0,false)
+if(window!==parent){
+ try{const f=window.frameElement;if(f)new ResizeObserver(()=>{f.style.height=Math.ceil($('main').getBoundingClientRect().height+2)+'px'}).observe($('main'))}catch{}
+}
+onresize=draw;onkeydown=e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}}
+function frame(now){if(run){const old=t;t=Math.min(6000,t+Math.max(0,Math.min(80,now-last))*Number($('#speed').value));if(mode===0&&old<2350&&t>=2350){t=2350;run=false}if(t===6000)run=false;draw()}last=now;requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>
