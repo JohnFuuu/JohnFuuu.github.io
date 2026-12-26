@@ -107,9 +107,9 @@
       
         <tags>
             
-            <tag> AI </tag>
-            
             <tag> under-the-hood </tag>
+            
+            <tag> AI </tag>
             
         </tags>
       
@@ -336,11 +336,11 @@
       
         <tags>
             
-            <tag> under-the-hood </tag>
-            
             <tag> performance </tag>
             
             <tag> C++ </tag>
+            
+            <tag> under-the-hood </tag>
             
         </tags>
       
