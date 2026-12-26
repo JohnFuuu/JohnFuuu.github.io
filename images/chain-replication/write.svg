@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 244" width="660" height="244">
+<style>text{font:600 24px system-ui,sans-serif;text-anchor:middle;fill:#192d3c}.note{font-size:21px}.num{font:bold 40px system-ui,sans-serif}.green{fill:#087561}.blue{fill:#2257c9}</style>
+<rect width="660" height="244" rx="20" fill="#f6f8fa"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#2257c9"/></marker></defs>
+<text x="330" y="40">One sale, halfway down the chain</text>
+<g transform="translate(110 68)">
+<rect x="-78" width="156" height="113" rx="14" fill="#ffead8"/>
+<text y="35">Head</text><text class="num" y="87">9</text>
+<text class="note" y="147">Recorded</text></g>
+<g transform="translate(330 68)">
+<rect x="-78" width="156" height="113" rx="14" fill="#ffead8"/>
+<text y="35">Middle</text><text class="num" y="87">9</text>
+<text class="note" y="147">Forwarding</text></g>
+<g transform="translate(550 68)">
+<rect x="-78" width="156" height="113" rx="14" fill="#d3f3e8"/>
+<text y="35">Tail</text><text class="num" y="87">10</text>
+<text class="note" y="147">Committed</text></g>
+<path d="M191 125H247" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+<path d="M411 125H467" fill="none" stroke="#2257c9" stroke-width="4" stroke-dasharray="8 5" marker-end="url(#arrow)"/>
+
+</svg>

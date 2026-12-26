@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 464" width="660" height="464">
+<style>text{font:600 24px system-ui,sans-serif;text-anchor:middle;fill:#192d3c}.note{font-size:21px}.num{font:bold 40px system-ui,sans-serif}.green{fill:#087561}.blue{fill:#2257c9}</style>
+<rect width="660" height="464" rx="20" fill="#f6f8fa"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5 0 10Z" fill="#2257c9"/></marker></defs>
+<g transform="translate(0 0)"><text x="330" y="39">CR · Everyone asks Tail</text>
+<g transform="translate(110 74)"><circle cy="-6" r="9" fill="#2257c9"/><path d="M-17 17a17 14 0 0 1 34 0Z" fill="#2257c9"/>
+<rect x="-79" y="84" width="158" height="52" rx="12" fill="#e1e6ec"/><text y="118">Head</text></g>
+<path d="M110 98 Q110 143 197 143 H475 Q500 143 500 155" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+<g transform="translate(330 74)"><circle cy="-6" r="9" fill="#2257c9"/><path d="M-17 17a17 14 0 0 1 34 0Z" fill="#2257c9"/>
+<rect x="-79" y="84" width="158" height="52" rx="12" fill="#e1e6ec"/><text y="118">Middle</text></g>
+<path d="M330 98 Q330 120 376 120 H496 Q525 120 525 155" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+<g transform="translate(550 74)"><circle cy="-6" r="9" fill="#2257c9"/><path d="M-17 17a17 14 0 0 1 34 0Z" fill="#2257c9"/>
+<rect x="-79" y="84" width="158" height="52" rx="12" fill="#d3f3e8"/><text y="118">Tail</text></g>
+<path d="M550 98V153" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+</g>
+<g transform="translate(0 231)"><text x="330" y="39">CRAQ · All three copies are clean</text>
+<g transform="translate(110 74)"><circle cy="-6" r="9" fill="#2257c9"/><path d="M-17 17a17 14 0 0 1 34 0Z" fill="#2257c9"/>
+<rect x="-79" y="84" width="158" height="52" rx="12" fill="#d3f3e8"/><text y="118">Head</text></g>
+<path d="M110 98V153" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+<g transform="translate(330 74)"><circle cy="-6" r="9" fill="#2257c9"/><path d="M-17 17a17 14 0 0 1 34 0Z" fill="#2257c9"/>
+<rect x="-79" y="84" width="158" height="52" rx="12" fill="#d3f3e8"/><text y="118">Middle</text></g>
+<path d="M330 98V153" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+<g transform="translate(550 74)"><circle cy="-6" r="9" fill="#2257c9"/><path d="M-17 17a17 14 0 0 1 34 0Z" fill="#2257c9"/>
+<rect x="-79" y="84" width="158" height="52" rx="12" fill="#d3f3e8"/><text y="118">Tail</text></g>
+<path d="M550 98V153" fill="none" stroke="#2257c9" stroke-width="4"  marker-end="url(#arrow)"/>
+</g>
+
+</svg>

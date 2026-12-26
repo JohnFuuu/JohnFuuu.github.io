@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chain Replication &amp; CRAQ • The ticket experiment</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#192d3c;--blue:#2257c9;--rust:#ac4217;--line:#d7dcd9;--green:#087561}
+body{margin:0;background:#f6f5ef;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:36px 24px 60px}
+header,nav,.bar,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,.tag,output{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.07em}
+header{border-bottom:1px solid #c8cecc;padding-bottom:14px}
+header small{display:flex;align-items:center;gap:10px}
+i{display:inline-block;width:28px;height:16px;background:repeating-linear-gradient(115deg,transparent 0 4px,var(--blue) 4px 8px)}
+a{color:var(--blue);text-underline-offset:4px}
+h1{font:normal clamp(34px,5.7vw,64px)/1.07 Georgia,serif;letter-spacing:-.045em;margin:28px 0 12px}
+em{color:var(--blue)}
+p{margin:5px 0;color:#435665}
+.intro{max-width:765px;font-size:18px}
+section{background:#fffefa;border:1px solid #cdd4d4;box-shadow:0 5px 0 #e6e6df;border-radius:18px;overflow:hidden;margin:26px 0}
+nav,.bar,.lesson,.read{padding:16px 24px}
+button,select{font:600 14px system-ui;color:inherit;cursor:pointer;background:transparent;border:1px solid #ccd4d5;border-radius:9px;padding:10px 15px}
+button:hover,select:hover{border-color:var(--blue);color:var(--blue)}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.primary{background:var(--blue);color:white;border-color:transparent}
+.primary:hover{background:#143e99;color:white}
+.group{display:flex;gap:6px}
+output{color:var(--green);background:#e2f4eb;padding:6px 10px;border-radius:6px}
+.stage{position:relative;background:radial-gradient(#d8dfdf .85px,transparent 1px) center/16px 16px,#f7faf9;border-block:1px solid var(--line);padding:54px 0 22px}
+.nodes{display:flex;justify-content:space-around;text-align:center}
+.node{width:33.333%;position:relative}
+.node svg{width:min(52%,135px);display:block;margin:auto}
+.node b{display:block;font-size:18px}
+.node small{color:var(--green);display:block;margin:3px auto}
+.node .dirty{color:var(--rust)}
+.data{font:600 14px monospace}
+#event{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:#fffefa;border:1px solid currentColor;border-radius:30px;white-space:nowrap;padding:4px 14px;color:var(--blue)}
+.wire{position:absolute;top:calc(54px + min(8.66vw,66px));width:19.6%;left:23.5%;height:2px;background:#aabcc3}
+.wire+ .wire{left:56.85%}
+.wire:after{content:'';position:absolute;right:0;top:-4px;border-left:8px solid #90a7b0;border-block:5px solid transparent}
+#packet{position:absolute;top:calc(54px + min(8.66vw,66px));border:3px solid white;width:19px;height:19px;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px #2257c927;pointer-events:none}
+.bar{border-bottom:1px solid var(--line)}
+input{min-width:80px;flex:1;accent-color:var(--blue);cursor:pointer}
+.lesson{min-height:142px}
+h2{margin:0;font-size:23px;letter-spacing:-.025em}
+.read{background:#edf3ff;border-top:1px solid #d1def5}
+.read p{margin:10px 0 0;color:#254679}
+article{max-width:760px;margin:38px auto}
+article p{margin:10px 0 20px}
+summary{cursor:pointer;font-weight:650;padding:14px 0}
+details{border-block:1px solid var(--line)}
+footer{justify-content:flex-start;font-size:14px}
+@media(max-width:650px){
+main{padding:18px 10px}nav,.bar,.lesson,.read{padding:12px}
+button,select{font-size:13px;padding:9px}
+.intro,body{font-size:15px}.node b{font-size:15px}.node small{font-size:10px;letter-spacing:0}.data{font-size:11px}
+.bar input{order:5;flex-basis:100%}.bar{gap:5px}
+h2{font-size:20px}.lesson{min-height:165px}header small{font-size:10px}
+#event{font-size:11px}.node svg{width:62%}
+}
+</style>
+<main>
+<header><small><i></i> BACK TO BASICS / DISTRIBUTED SYSTEMS</small><a href="#quiz">Test yourself ↓</a></header>
+<h1>Chain Replication <em>&amp; CRAQ</em></h1>
+<p class="intro">Three ticket desks share one concert inventory. Someone buys a ticket. One screen says 9 left, another says 10. Which number can you tell the next customer?</p>
+<section aria-label="Replication simulator">
+<nav><div class="group"><button id="cr">Chain Replication</button><button id="craq">CRAQ</button></div><output id="commit"></output></nav>
+<div class="stage">
+<div class="wire"></div><div class="wire"></div>
+<div class="nodes" id="nodes"></div><small id="event"></small><div id="packet" hidden></div>
+</div>
+<div class="bar">
+<div class="group"><button class="primary" id="play">▶ Play</button><button id="prev" aria-label="Previous step">←</button><button id="next">Next →</button></div>
+<input type="range" id="seek" min="0" max="5" value="0" aria-label="Write step"><small id="step"></small><button id="reset" aria-label="Restart">↺ Reset</button>
+</div>
+<div class="lesson" aria-live="polite"><h2 id="title"></h2><p id="body"></p></div>
+<div class="read"><div class="row"><b>How many tickets are left?</b><div class="group"><select id="desk" aria-label="Read from"><option>Head</option><option selected>Middle</option><option>Tail</option></select><button class="primary" id="ask">Read now</button></div></div>
+<p id="answer" aria-live="polite"></p></div>
+</section>
+<article>
+<h2>Why can a clean desk answer on its own?</h2>
+<p>Imagine the update as a slip of paper. To reach the last desk, it must pass through every desk before it. So if Middle still has only the original slip, the new one cannot have reached Tail. Try CRAQ at step 2 and read from Middle.</p>
+<p>CRAQ stands for <b>Chain Replication with Apportioned Queries</b>. It spreads reads across replicas. Each desk keeps extra versions while it waits for confirmation. For a frequently updated item, many reads still need a round trip to Tail, but only a version number comes back.</p>
+<h2 id="quiz">Explain it to the next customer</h2>
+<p>Middle shows 9 and still has the old value, 10. It hasn’t heard back from Tail. What should it do in CRAQ?</p>
+<div class="group" id="choices"><button>Say 10</button><button>Say 9</button><button>Ask Tail which version</button></div>
+<p id="feedback" role="status"></p>
+<details><summary>What does this model leave out?</summary>
+<p>We follow one key, one write and a healthy, fixed chain with ordered delivery. A read freezes the write so you can compare both protocols at the same instant. In a live system they can overlap. The version labels in classic CR are teaching aids.</p>
+<p>The tail can reply to the writer at commit. The internal acknowledgment (ACK) travels upstream separately. We show one possible timing. With overlapping writes, an ACK for v2 leaves a newer v3 dirty. Failures require reconfiguration and are outside this example.</p></details>
+</article>
+<footer><small>ORIGINAL PAPERS</small><a href="https://www.usenix.org/legacy/event/osdi04/tech/full_papers/renesse/renesse.pdf">Chain Replication · OSDI ’04</a><a href="https://www.usenix.org/legacy/event/usenix09/tech/full_papers/terrace/terrace.pdf">Object Storage on CRAQ · USENIX ’09</a></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id)
+const names = ['Head','Middle','Tail']
+const notes = [
+ ['Everyone agrees on 10 tickets','Each desk is a replica, a computer holding a copy. The first version, v1, says 10. Tail is the last desk. Its count is official. Press Play to sell one ticket, or use Next to follow the message one hop at a time.'],
+ ['Head records the sale','All writes start here so every desk sees sales in the same order. Head records 9 as version 2. The official count is still 10.'],
+ ['Two desks say 9. Is that enough?','Middle has copied the sale. Even two out of three copies cannot make it official. Try a read from Middle now, then advance one step and read again.'],
+ ['Tail makes the sale official','Tail accepts v2. This is the commit point. The writer can get a success reply now, even while the other desks are waiting for confirmation.'],
+ ['Confirmation reaches Middle','The acknowledgment, or ACK, tells Middle that Tail accepted v2. Head is still waiting. Compare reads from those two desks.'],
+ ['All three desks agree again','Head has received the ACK. The sale was already official at step 4. Switch protocols and rewind to step 3 to see how the same read takes a different route.']
+]
+let s=0, craq=false, clock, motion, run=0
+const dirty=i=>s>i && s<5-i && i<2
+const count=()=>s>=3?9:10
+function server(n,color){
+ return `<svg viewBox="0 0 140 134" aria-hidden="true">
+ <ellipse cx="70" cy="108" rx="67" ry="22" fill="#203d50" opacity=".09"/>
+ ${[44,22,0].map(y=>`<g transform="translate(0 ${y})" stroke="#1d3548" stroke-width="2" stroke-linejoin="round">
+ <path d="M8 26L70 48L132 26V54L70 77L8 54Z" fill="#f8fbfa"/>
+ <path d="M70 48L132 26V54L70 77Z" fill="#a9bfd0"/>
+ <path d="M8 26L70 4L132 26L70 48Z" fill="${y?'#c4d4df':color}"/>
+ <path d="M19 43l21 8M83 52v11m7-14v11m7-13v11m7-14v11"/>
+ <circle cx="55" cy="56" r="4" fill="${color}"/></g>`).join('')}
+ <text x="70" y="35" fill="white" font-size="27" font-weight="700" text-anchor="middle">${n}</text></svg>`
+}
+function stop(){
+ clearInterval(clock);clock=null;$('play').textContent=s===5?'▶ Replay':'▶ Play'
+}
+function cancel(){
+ run++;motion?.cancel();$('packet').hidden=true
+}
+async function send(a,b,color){
+ const p=$('packet')
+ p.hidden=false;p.style.background=color
+ const x=i=>(i+.5)*100/3+'%'
+ motion=p.animate([{left:x(a)},{left:x(b)}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:700,easing:'ease-in-out',fill:'forwards'})
+ try{await motion.finished}catch{return false}
+ p.hidden=true;return true
+}
+function render(animate=false){
+ cancel()
+ const blue='#2257c9',green='#087561',orange='#bd511e'
+ $('cr').setAttribute('aria-pressed',!craq);$('craq').setAttribute('aria-pressed',craq)
+ $('commit').textContent='COMMITTED · v'+(s>=3?2:1)+' / '+count()+' LEFT'
+ $('nodes').innerHTML=names.map((name,i)=>{
+ const pending=dirty(i), updated=s>i
+ const data=craq&&pending?'v1 · 10 / v2 · 9':updated?'v2 · 9':'v1 · 10'
+ const status=craq?(pending?'DIRTY':'CLEAN'):i===2?'READ HERE':pending?'AWAITING ACK':'IN SYNC'
+ return `<div class="node">${server(updated?9:10,pending?orange:updated?green:blue)}<b>${name}</b><div class="data">${data}</div><small class="${pending?'dirty':''}">${status}</small></div>`
+ }).join('')
+ $('event').textContent=['Ready · 3 copies','Writer → Head · v2','Head → Middle · v2','Middle → Tail · commit v2','Middle ← Tail · ACK v2','Head ← Middle · ACK v2'][s]
+ if(animate&&s===1)send(-.5,0,blue)
+ if(animate&&s>=2)send([,,0,1,2,1][s],[,,1,2,1,0][s],s>=4?green:blue)
+ $('seek').value=s;$('step').textContent='STEP '+(s+1)+'/6'
+ $('prev').disabled=!s;$('next').disabled=s===5
+ $('title').textContent=notes[s][0]
+ $('body').textContent=notes[s][1]+(craq&&s===1?' Dirty means Head has a version it cannot yet confirm.':'')
+ $('answer').textContent=craq?'Pick any desk. A clean copy can answer locally. A dirty copy checks the version with Tail.':'Classic CR sends every read to Tail. Choose a desk to try it.'
+ if(s===5)stop()
+}
+function jump(n){stop();s=n;render();stop()}
+$('seek').oninput=e=>jump(+e.target.value)
+$('reset').onclick=()=>jump(0)
+$('prev').onclick=()=>jump(s-1)
+$('next').onclick=()=>{stop();s++;render(true)}
+$('play').onclick=()=>{
+ if(clock)return stop()
+ if(s===5)jump(0)
+ clock=setInterval(()=>{s++;render(true)},5200)
+ $('play').textContent='Ⅱ Pause'
+ s++;render(true)
+}
+for(const mode of ['cr','craq'])$(mode).onclick=()=>{craq=mode==='craq';jump(s)}
+$('desk').onchange=()=>jump(s)
+$('ask').onclick=async()=>{
+ stop();render()
+ const id=run,i=$('desk').selectedIndex,name=names[i],v=s>=3?2:1
+ const say=t=>$('answer').textContent=t
+ if(i===2||craq&&!dirty(i)){
+ $('event').textContent=name+' · local read'
+ say(name+' returns '+count()+' tickets from v'+v+'. '+(i===2?'Tail holds the committed value.':'The latest local version is clean. No message to Tail is needed.'))
+ return
+ }
+ $('event').textContent=craq?'Version query → Tail':'Read routed to Tail →'
+ say(craq?name+' has both versions. Which one is official?':name+' cannot serve this read. The client asks Tail.')
+ if(!await send(i,2,'#2257c9')||id!==run)return
+ if(!craq){say('Tail returns '+count()+' tickets to the client from v'+v+'. '+(s===2?'Returning 9 from Middle now would expose a sale before it commits.':'Only Tail serves reads in classic CR.'));return}
+ $('event').textContent='← Tail replies · v'+v
+ if(!await send(2,i,'#087561')||id!==run)return
+ say('Tail sends only “v'+v+'”. '+name+' looks up v'+v+' locally and returns '+count()+' tickets. '+(v===2?'The ACK is still on its way.':'The new sale hasn’t committed yet.'))
+}
+Array.from($('choices').children).forEach((b,i)=>b.onclick=()=>{
+ $('feedback').textContent=['At step 4 the sale is already official. Saying 10 would be stale.','At step 3 the sale is still on its way. Saying 9 would be premature.','Exactly. Middle looks identical at steps 3 and 4. Tail can tell it which of the two local values to use.'][i]
+})
+render()
+</script>
+</html>

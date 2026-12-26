@@ -4,6 +4,37 @@
   
     
     <entry>
+      <title>Chain Replication (CR) and Chain Replication with Apportioned Queries (CRAQ)</title>
+      <link href="/2026/12/26/chain-replication-and-craq/"/>
+      <url>/2026/12/26/chain-replication-and-craq/</url>
+      
+        <content type="html"><![CDATA[<p>You’re selling concert tickets. There are 10 left.</p><p>Someone’s buying one. Now two desks say 9 and the last one still says 10.</p><p>A mate texts you. “Can I get 10 tickets?”</p><p>I’d probably say, “Mate, how many friends have you got?” 🤣</p><p>But seriously, is it 9 or 10?</p><h2 id="Why-use-Chain-Replication"><a href="#Why-use-Chain-Replication" class="headerlink" title="Why use Chain Replication?"></a>Why use Chain Replication?</h2><p>Imagine the only computer keeping track of sales dies just as tickets go on sale. You’d want a spare copy. But what if two desks sell the last ticket at the same time?</p><p>Chain Replication (CR) gives us one place to line up sales. Every purchase request goes to <strong>Head</strong> first. If there’s one ticket left, Head can take the first order and turn down the second.</p><p>Head passes each update to Middle, and Middle passes it to Tail. That way, Head only has to send one copy. While Middle forwards one sale, Head can get started on the next.</p><p><img src="/images/chain-replication/write.svg" alt="Head and Middle have recorded 9. The update is still on its way to Tail, which answers 10."></p><p>So, what do I tell my mate? <strong>10 for now.</strong> The sale becomes official when Tail records it. That’s why classic CR sends reads to Tail. Of course, checking the count doesn’t reserve any tickets. Good luck, mate. 🤣</p><h2 id="Why-bother-with-CRAQ"><a href="#Why-bother-with-CRAQ" class="headerlink" title="Why bother with CRAQ?"></a>Why bother with CRAQ?</h2><p>Say 1,000 people refresh the ticket page and only one buys a ticket. Poor Tail has to answer all 1,000 reads. Meanwhile, two perfectly good copies are sitting right there.</p><p>That’s where Chain Replication with Apportioned Queries (CRAQ) comes in. “Apportioned queries” just means we split the reads across the desks.</p><p><img src="/images/chain-replication/reads.svg" alt="In CR, all three readers ask Tail. In CRAQ, when all copies are clean, each desk can answer a reader locally."></p><h2 id="How-does-Middle-know-what-to-say"><a href="#How-does-Middle-know-what-to-say" class="headerlink" title="How does Middle know what to say?"></a>How does Middle know what to say?</h2><p>If Middle’s latest copy is <strong>clean</strong>, it can answer straight away. A newer sale couldn’t have reached Tail without going through Middle first.</p><p>If Middle has seen a new sale but hasn’t heard back yet, its latest copy is <strong>dirty</strong>. It keeps both counts and asks Tail, “Which version are we on?”</p><p>Tail replies with a version number. Middle already knows that v1 means 10 tickets and v2 means 9.</p><p>The catch? Those extra versions take up space. And if tickets are selling so fast that the count is almost always dirty, Middle keeps having to ask Tail. CRAQ really shines when people check the count far more often than they change it.</p><h2 id="Give-it-a-go"><a href="#Give-it-a-go" class="headerlink" title="Give it a go"></a>Give it a go</h2><p>Select <strong>CRAQ</strong>. At <strong>step 3</strong>, click <strong>Read now</strong> with Middle selected. Then hit <strong>Next</strong> and read again.</p><iframe src="/chain-replication/" title="Try reading from each replica in Chain Replication and CRAQ" loading="lazy" width="100%" height="1040" style="display:block;width:100%;border:0;border-radius:14px"></iframe><p><a href="/chain-replication/" target="_blank" rel="noopener">Open the demo in a new tab ↗</a></p><p>Got 10, then 9? Here’s the bit I like. <strong>Nothing changed at Middle.</strong> It still had both versions. Tail had just made the sale official, and the confirmation was still on its way back.</p>]]></content>
+      
+      
+      <categories>
+          
+          <category> Back to basics </category>
+          
+      </categories>
+      
+      
+        <tags>
+            
+            <tag> Back to basics </tag>
+            
+            <tag> System Design </tag>
+            
+            <tag> Chain Replication </tag>
+            
+            <tag> CRAQ </tag>
+            
+        </tags>
+      
+    </entry>
+    
+    
+    
+    <entry>
       <title>How did eight requests get past a limit of four?</title>
       <link href="/2026/12/23/rate-limiting/"/>
       <url>/2026/12/23/rate-limiting/</url>
