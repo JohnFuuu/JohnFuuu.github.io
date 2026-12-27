@@ -1,4 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rate limiting playground</title>
+<link rel="icon" href="/studio/fu.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/studio/fu.svg">
 <style>
 *{box-sizing:border-box}body{background:#09121e;color:#edf4ff;font:15px system-ui,"PingFang SC",sans-serif;margin:0;--green:#54e6b1;--red:#ff8290;--gold:#ffcc74;--blue:#84bcff}main{max-width:1110px;margin:auto;padding:32px 22px}header,nav,footer,.flex{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,footer{justify-content:space-between}small,.mono,time{font:13px ui-monospace,monospace;letter-spacing:.04em;color:#a2b5cd}header small{color:var(--green);letter-spacing:.15em}h1{font-size:30px;margin:6px 0 0}button,select{background:#17283c;border:1px solid #30455d;border-radius:9px;color:inherit;font:inherit;padding:9px 14px;cursor:pointer}button:hover,select:hover{border-color:#85b9fc}button.active,#play{color:#081823;background:var(--green);border-color:transparent;font-weight:600}nav{margin:22px 0 14px}#seek{flex:1;min-width:120px;accent-color:var(--green);cursor:pointer}time{font-size:16px;color:white}aside{background:#132942;border-left:3px solid var(--blue);padding:13px 18px;border-radius:5px 12px 12px 5px;line-height:1.65}strong{color:var(--blue);margin-right:12px}footer{margin:18px 0 10px;color:#adbed2;font-size:14px}.ok{color:var(--green)}.bad{color:var(--red)}.wait{color:var(--gold)}
 article{display:grid;grid-template-columns:200px 1fr 138px;align-items:center;gap:20px;border:1px solid #23364c;border-radius:15px;background:#101e2e;margin:9px 0;padding:13px 20px}h2{font-size:18px;margin:0 0 2px}p{margin:6px 0 0;font-size:13px;color:#a9bdd3;line-height:1.6}canvas{width:100%;height:98px;min-width:0}.score{border-left:1px solid #2c4056;padding-left:18px}.score b{font: bold 22px monospace}.score div{display:flex;align-items:center;justify-content:space-between;font-size:13px}summary{cursor:pointer;color:var(--blue)}details{margin-top:18px}#note{min-height:26px}
@@ -6,13 +8,27 @@ article{display:grid;grid-template-columns:200px 1fr 138px;align-items:center;ga
 main{padding:18px 14px}h1{font-size:23px}article{grid-template-columns:164px minmax(0,1fr) 112px;padding:10px 12px;gap:10px}.score{padding-left:10px}.score b{font-size:18px}button,select{padding:8px 10px;font-size:14px}nav{margin:14px 0;gap:7px}#seek{order:5;flex-basis:100%}h2{font-size:16px}#note{font-size:14px;min-height:80px}#modes{gap:6px}article small{font-size:11px}
 @media(max-width:650px){article{grid-template-columns:minmax(0,1fr) 98px;gap:3px}canvas{grid-row:2;grid-column:1/3}main{padding:12px 8px}button,select{font-size:12px;padding:7px}time{font-size:14px}h1{font-size:20px}}
 @media(min-width:651px){canvas{grid-row:1;grid-column:2}}
-</style>
-<main><header><div><small>BACK TO BASICS　 /　 2 REQ PER SECOND</small><h1>Same traffic, four different rules</h1></div><div class="flex" id="modes"><button>Window edge</button><button>Steady overload</button><button>After a break</button></div></header>
+
+[data-mode=light] body{background:#f3f7f8;color:#182d39;--green:#08765d;--red:#b52f49;--gold:#895400;--blue:#18599b}
+[data-mode=light] article,[data-mode=light] button:not(.active):not(#play),[data-mode=light] select{background:white;border-color:#ccdbe3}
+[data-mode=light] :is(small,time,p,footer){color:#425973}
+[data-mode=light] aside{background:#e0efff}
+[data-mode=light] :is(button.active,#play){color:white}
+[data-mode=light] .score{border-color:#c8d5df}
+.motivation{max-width:78ch;margin:16px 0}.motivation p{font-size:15px;line-height:1.55}
+</style><script defer src="/studio/demo.js"></script>
+<main><header><div><small>BACK TO BASICS　 /　 2 REQ PER SECOND</small><h1>Same traffic, four different rules</h1></div></header>
+<div class="motivation">
+<h2>Why limit requests?</h2>
+<p>Your API can handle two requests per second on average. One client starts retrying every time it times out. Soon the queue fills up and everyone else has to wait.</p>
+<p>A rate limiter protects capacity by rejecting or delaying excess requests. But how much traffic can slip through in a short burst? Press Play and watch what happens around the two-second mark.</p>
+</div>
+<div class="flex" id="modes"><button>Window edge</button><button>Steady overload</button><button>After a break</button></div>
 <nav><button id="play">▶ Play</button><button id="reset">↺ Replay</button><button id="step">Next request ›</button><input type="range" id="seek" min="0" max="6000" step="1" value="0" aria-label="Simulation time in milliseconds"><time></time><select id="speed" aria-label="Playback speed"><option value=".125">⅛×</option><option value=".25" selected>¼×</option><option value=".5">½×</option><option value="1">1×</option></select></nav>
 <aside id="note"></aside>
 <footer><span id="total"></span><div class="flex"><span>○ Upcoming</span><span class="ok">● Passed</span><span class="bad">× Rejected</span><span class="wait">● Queued</span></div></footer>
 <section></section>
-<p>The white line marks now. Blue shading shows the time being counted. In the last row, the lower green dots show when requests leave the queue.</p>
+<p>The vertical cursor marks now. Blue shading shows the time being counted. In the last row, the lower green dots show when requests leave the queue.</p>
 <details><summary>How the simulation works</summary>
 <p>Fixed windows start at 0, 2 and 4 seconds. The sliding log counts accepted requests less than two seconds old. Both allow four per window.</p>
 <p>The token bucket starts full and earns two tokens per second, up to four. A request costs one whole token. The queue holds four requests and releases the oldest every half second, starting at 0.5 s. When events coincide, we release before accepting.</p>
@@ -37,8 +53,9 @@ function sim(k,t){
  let amount=k<2?log.filter(x=>k?x>t-2000:x>=start).length:k===2?Math.min(2000,tokens+t-prev)/500:q.length
  return {start,status,out,amount,pass:status.filter(x=>x===1).length,fail:status.filter(x=>!x).length}
 }
-const green='#54e6b1',red='#ff8290',gold='#ffcc74',blue='#84bcff',muted='#99afca'
 function chart(el,k,s){
+ const light=document.documentElement.dataset.mode==='light'
+ const [green,red,gold,blue,muted]=light?['#08765d','#b52f49','#895400','#18599b','#526982']:['#54e6b1','#ff8290','#ffcc74','#84bcff','#99afca']
  const canvas=el.querySelector('canvas'),w=canvas.clientWidth,h=canvas.clientHeight,r=devicePixelRatio
  if(canvas.width!==Math.round(w*r)||canvas.height!==Math.round(h*r)){canvas.width=Math.round(w*r);canvas.height=Math.round(h*r)}
  const c=canvas.getContext('2d'),X=a=>12+(w-24)*a/6000
@@ -46,9 +63,9 @@ function chart(el,k,s){
  function rect(x,y,b,d,color){c.fillStyle=color;c.fillRect(x,y,b,d)}
  function label(msg,x,y,color=muted,align='center'){c.fillStyle=color;c.font='12px system-ui';c.textAlign=align;c.fillText(msg,x,y)}
  function dot(x,y,size,col,fill=true){c.beginPath();c.arc(x,y,size,0,7);c.strokeStyle=c.fillStyle=col;fill?c.fill():c.stroke()}
- if(k<2)rect(X(s.start),3,X(t)-X(s.start),43,'#204064')
+ if(k<2)rect(X(s.start),3,X(t)-X(s.start),43,light?'#dfedfd':'#204064')
  for(let i=0;i<=6;i++){let x=X(i*1000);rect(x,3,1,44,i%2===0&&k===0?blue:'#30455a');label(i+'s',x,61)}
- rect(12,20,w-24,1,'#41546c');rect(X(t),1,1.5,45,'#ffffff')
+ rect(12,20,w-24,1,'#41546c');rect(X(t),1,1.5,45,light?'#102335':'#ffffff')
  let size=Math.min(4.3,(w-24)*(mode===1?200:100)/14000)
  arr.forEach((a,i)=>{let x=X(a),v=s.status[i],col=[red,green,gold][v]||muted
  if(v===0){c.strokeStyle=red;c.lineWidth=1.8;c.beginPath();for(let sign of [-1,1]){c.moveTo(x-size,20-sign*size);c.lineTo(x+size,20+sign*size)}c.stroke();c.lineWidth=1}
@@ -76,9 +93,6 @@ $('#seek').oninput=e=>set(+e.target.value,false)
 const buttons=document.querySelectorAll('#modes button')
 buttons.forEach((b,i)=>b.onclick=()=>{mode=i;arr=scenarios[i];buttons.forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b))});set(0,true)})
 buttons[0].click();set(0,false)
-if(window!==parent){
- try{const f=window.frameElement;if(f)new ResizeObserver(()=>{f.style.height=Math.ceil($('main').getBoundingClientRect().height+2)+'px'}).observe($('main'))}catch{}
-}
 onresize=draw;onkeydown=e=>{if(e.code==='Space'&&e.target===document.body){e.preventDefault();toggle()}}
 function frame(now){if(run){const old=t;t=Math.min(6000,t+Math.max(0,Math.min(80,now-last))*Number($('#speed').value));if(mode===0&&old<2350&&t>=2350){t=2350;run=false}if(t===6000)run=false;draw()}last=now;requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

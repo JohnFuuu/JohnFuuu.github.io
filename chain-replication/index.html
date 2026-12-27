@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chain Replication &amp; CRAQ • The ticket experiment</title>
+<link rel="icon" href="/studio/fu.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/studio/fu.svg">
 <style>
 *{box-sizing:border-box}
 :root{--ink:#192d3c;--blue:#2257c9;--rust:#ac4217;--line:#d7dcd9;--green:#087561}
@@ -17,7 +19,7 @@ a{color:var(--blue);text-underline-offset:4px}
 h1{font:normal clamp(34px,5.7vw,64px)/1.07 Georgia,serif;letter-spacing:-.045em;margin:28px 0 12px}
 em{color:var(--blue)}
 p{margin:5px 0;color:#435665}
-.intro{max-width:765px;font-size:18px}
+.intro{max-width:78ch;font-size:16px}.intro h2{font:600 18px/1.4 system-ui;margin:20px 0 6px}.intro p+p{margin-top:9px}
 section{background:#fffefa;border:1px solid #cdd4d4;box-shadow:0 5px 0 #e6e6df;border-radius:18px;overflow:hidden;margin:26px 0}
 nav,.bar,.lesson,.read{padding:16px 24px}
 button,select{font:600 14px system-ui;color:inherit;cursor:pointer;background:transparent;border:1px solid #ccd4d5;border-radius:9px;padding:10px 15px}
@@ -60,11 +62,25 @@ button,select{font-size:13px;padding:9px}
 h2{font-size:20px}.lesson{min-height:165px}header small{font-size:10px}
 #event{font-size:11px}.node svg{width:62%}
 }
-</style>
+
+[data-mode=dark]{--ink:#e1edf2;--blue:#8bcfff;--green:#76debe;--rust:#ffae8d;--line:#385069;color-scheme:dark}
+[data-mode=dark] body{background:#10191f}
+[data-mode=dark] section,[data-mode=dark] #event,[data-mode=dark] select{background:#17252e;border-color:var(--line);box-shadow:none}
+[data-mode=dark] .stage{background:radial-gradient(#384856 .85px,transparent 1px) center/16px 16px,#101c24}
+[data-mode=dark] p{color:#bdd0dd}
+[data-mode=dark] .read,[data-mode=dark] output{background:#22394b}
+[data-mode=dark] button[aria-pressed=true],[data-mode=dark] .primary{color:#10191f}
+[data-mode=dark] .primary:hover{background:#b7deff}
+</style><script defer src="/studio/demo.js"></script>
 <main>
 <header><small><i></i> BACK TO BASICS / DISTRIBUTED SYSTEMS</small><a href="#quiz">Test yourself ↓</a></header>
 <h1>Chain Replication <em>&amp; CRAQ</em></h1>
-<p class="intro">Three ticket desks share one concert inventory. Someone buys a ticket. One screen says 9 left, another says 10. Which number can you tell the next customer?</p>
+<div class="intro motivation">
+<h2>Why keep three copies if they disagree?</h2>
+<p>A ticket desk can go offline, so you keep copies of the inventory. Then someone buys a ticket. One desk shows 9 left, another still shows 10. Which one can you trust?</p>
+<p>Chain Replication sends each sale through the desks in order. The last desk, called the tail, answers reads with the latest committed count. But if everyone asks the tail, it can get busy.</p>
+<p>Switch to CRAQ and try reading from the middle desk. It can answer locally when its copy is clean. If an update is in flight and the copy is dirty, it asks the tail which version to use.</p>
+</div>
 <section aria-label="Replication simulator">
 <nav><div class="group"><button id="cr">Chain Replication</button><button id="craq">CRAQ</button></div><output id="commit"></output></nav>
 <div class="stage">

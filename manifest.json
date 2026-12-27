@@ -1,1 +1,1 @@
-{"name":"JohnFuuu","short_name":null,"start_url":"/","theme_color":null,"background_color":null,"display":"standalone","icons":[{"src":"","sizes":"","type":null}]}
+{"name":"JohnFuuu","short_name":"John Fu","start_url":"/","theme_color":"#096b80","background_color":"#fafaf8","display":"standalone","icons":[{"src":"/studio/fu.png","sizes":"192x192","type":"image/png"}]}
