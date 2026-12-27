@@ -181,3 +181,9 @@ body .column-main {min-width:0}
   body .navbar-main .navbar-start .is-active {background:var(--wash);border-radius:8px;box-shadow:none}
   body .navbar-main .navbar-container {padding-bottom:8px}
 }
+
+#comments {scroll-margin-top:24px;margin-top:28px}
+#comments h3.title {margin-bottom:8px}
+#comments .comment-info {font-size:14px;line-height:1.65;color:var(--muted);margin-bottom:16px}
+#comments .comment-info a {white-space:nowrap}
+#comments .utterances {max-width:100%}

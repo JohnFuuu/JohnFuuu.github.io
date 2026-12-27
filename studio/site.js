@@ -6,6 +6,8 @@
   function setMode(value) {
     root.dataset.mode = value
     mode.setAttribute('aria-pressed',String(value==='dark'))
+    $('#comments iframe.utterances-frame')?.contentWindow?.postMessage(
+      {type:'set-theme',theme:'github-'+value}, 'https://utteranc.es')
     for (const frame of document.querySelectorAll('iframe[src^="/"]')) {
       frame.contentWindow?.postMessage({journalMode:value},location.origin)
     }
@@ -18,6 +20,34 @@
   system.addEventListener('change',e=>{
     try { if(!localStorage.getItem('jf-mode'))setMode(e.matches?'dark':'light') } catch {}
   })
+  const placeholder = $('#comments script[data-src]')
+  if (placeholder) {
+    const loadComments = () => {
+      const script = document.createElement('script')
+      for (const name of ['repo','issue-term','crossorigin','label']) {
+        if (placeholder.hasAttribute(name)) script.setAttribute(name,placeholder.getAttribute(name))
+      }
+      script.setAttribute('theme','github-'+root.dataset.mode)
+      script.async=true
+      script.src=placeholder.dataset.src
+      script.onerror=()=>{
+        const info=$('#comments .comment-info')
+        info.firstChild.textContent=root.lang.startsWith('zh')?'评论加载失败，请前往 GitHub 查看。 ':'Comments couldn’t load. Try GitHub instead. '
+      }
+      placeholder.replaceWith(script)
+    }
+    if (!window.IntersectionObserver || location.hash==='#comments' || new URLSearchParams(location.search).has('utterances')) {
+      loadComments()
+    } else {
+      const observer=new IntersectionObserver(entries=>{
+        if(entries.some(entry=>entry.isIntersecting)) {
+          observer.disconnect()
+          loadComments()
+        }
+      },{rootMargin:'400px'})
+      observer.observe($('#comments'))
+    }
+  }
   const clock = $('#clock')
   if(clock) {
     const format = new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hour:'2-digit',minute:'2-digit',hour12:false})
